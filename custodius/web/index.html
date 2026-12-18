@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog</title>
+<link rel="stylesheet" href="{{ASSETS}}/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#/">Custodius</a>
+  <span class="disc-label" id="disc-label"></span>
+  <form class="search" role="search" id="search-form">
+    <label class="visually-hidden" for="q">Search titles, authors and descriptions</label>
+    <input id="q" type="search" placeholder="Search titles, authors, descriptions" autocomplete="off">
+  </form>
+</header>
+<div class="layout">
+  <nav class="tree" id="tree" aria-label="Categories"></nav>
+  <main class="main">
+    <ol class="crumbs" id="crumbs" aria-label="You are here"></ol>
+    <div class="tools">
+      <p class="count" id="count" aria-live="polite"></p>
+      <label>Format <select id="format"><option value="">All</option></select></label>
+      <label>Sort <select id="sort">
+        <option value="title">Title</option><option value="author">Author</option><option value="size">Size</option>
+      </select></label>
+      <div class="views" role="group" aria-label="View">
+        <button type="button" id="view-grid" aria-pressed="true">Covers</button>
+        <button type="button" id="view-list" aria-pressed="false">List</button>
+      </div>
+    </div>
+    <ul class="folders" id="folders"></ul>
+    <ul class="books grid" id="books"></ul>
+    <button type="button" class="more" id="more" hidden>Show more</button>
+  </main>
+</div>
+<dialog class="detail" id="detail" aria-labelledby="detail-title">
+  <div class="detail-body">
+    <div class="detail-cover" id="detail-cover"></div>
+    <div class="detail-text">
+      <h2 id="detail-title"></h2>
+      <p class="detail-author" id="detail-author"></p>
+      <p class="detail-meta" id="detail-meta"></p>
+      <p class="detail-desc" id="detail-desc"></p>
+      <p class="detail-path" id="detail-path"></p>
+      <div class="detail-actions">
+        <a class="button primary" id="detail-open" target="_blank" rel="noopener">Open</a>
+        <button type="button" class="button" id="detail-close">Close</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+<script src="{{ASSETS}}/data.js"></script>
+<script src="{{ASSETS}}/app.js"></script>
+</body>
+</html>
