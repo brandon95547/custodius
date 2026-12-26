@@ -56,18 +56,20 @@ def cmd_status(config, args) -> None:
     assigned = state.get("assigned", {})
     if not assigned:
         raise SystemExit("No disc plan yet. Run `custodius plan`.")
-    changed = set(pack.changed(books, assigned, state))
+    to_burn = pack.to_burn(books, assigned, state)
     print(f"{'Disc':>4}  {'Files':>6}  {'GB':>5}  Status   First → last")
     for d, on in pack.discs(books, assigned).items():
         gb = sum(b["size"] for b in on) / 1e9
-        mark = "to burn" if d in changed else "burned"
+        mark = "to burn" if d in to_burn else "burned"
         first, last = (
             " › ".join([on[0]["category"], *on[0]["folders"][:2]]),
             " › ".join([on[-1]["category"], *on[-1]["folders"][:2]]),
         )
         print(f"{d:>4}  {len(on):>6}  {gb:>5.2f}  {mark:<7}  {first} → {last}")
-    if changed:
-        print(f"\nTo burn: {', '.join(str(d) for d in sorted(changed))}")
+    if to_burn:
+        print(f"\nTo burn: {', '.join(str(d) for d in to_burn)}")
+    else:
+        print("\nNothing to burn.")
 
 
 def cmd_home(config, args) -> None:
@@ -101,17 +103,20 @@ def cmd_burn(config, args) -> None:
     iso = stage.image(config, stage.stage(config, books, state["assigned"], d), d)
     input(f"Insert a blank disc for disc {d} ({stage.volume_name(config, d)}) and press Return. ")
     stage.burn(iso)
-    stage.record_burned(state, books, state["assigned"], d)
+    stage.record_burned(state, d)
     pack.save_state(config.state_file, state)
     iso.unlink()
     print(f"Disc {d} burned and recorded.")
 
 
 def cmd_mark_burned(config, args) -> None:
-    books = _catalog(config)
     state = pack.load_state(config.state_file)
-    for d in _discs(args.discs, state["assigned"]):
-        stage.record_burned(state, books, state["assigned"], d)
+    numbers = _discs(args.discs, state["assigned"])
+    unknown = sorted(set(numbers) - set(state["assigned"].values()))
+    if unknown:
+        raise SystemExit(f"Not in the disc plan: {', '.join(str(d) for d in unknown)}.")
+    for d in numbers:
+        stage.record_burned(state, d)
     pack.save_state(config.state_file, state)
 
 

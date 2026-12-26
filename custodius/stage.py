@@ -68,8 +68,8 @@ def burn(iso: Path) -> None:
     subprocess.run(["hdiutil", "burn", str(iso)], check=True)
 
 
-def record_burned(state: dict, books: list, assigned: dict, disc: int) -> None:
+def record_burned(state: dict, disc: int) -> None:
+    """Closes the disc: the plan puts no more books on it."""
     state.setdefault("burned", {})[str(disc)] = {
-        "manifest": pack.manifest(pack.discs(books, assigned).get(disc, [])),
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }

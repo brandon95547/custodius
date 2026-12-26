@@ -3,12 +3,12 @@
 The first time, books are laid down in catalog order (category, then folder, then title) and a new disc
 starts when one is full, so a category's books sit together on as few discs as possible.
 
-After that, assignments are kept. A new book joins the disc that holds its nearest neighbours in the
-catalog (the same folder, then the same subject, then the same category) when there is room, and
-otherwise goes on the last disc or a new one. Only the discs that gained or lost books need reburning.
+After that, assignments are kept. A burned disc is closed: it never gains a book and never needs burning
+again. A new book joins the open disc that holds its nearest neighbours in the catalog (the same folder,
+then the same subject, then the same category) when there is room, and otherwise goes on the last disc,
+if that is open, or a new one.
 """
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -22,12 +22,6 @@ def order_key(book: dict) -> tuple:
     )
 
 
-def manifest(books: list) -> str:
-    """A fingerprint of a disc's contents, to tell whether it changed since it was burned."""
-    lines = sorted(f"{b['id']}:{b['size']}:{b['path']}" for b in books)
-    return hashlib.sha1("\n".join(lines).encode()).hexdigest()
-
-
 def load_state(path: Path) -> dict:
     if path.exists():
         return json.loads(path.read_text())
@@ -39,15 +33,27 @@ def save_state(path: Path, state: dict) -> None:
     path.write_text(json.dumps(state, indent=1, sort_keys=True))
 
 
+def closed_discs(state: dict) -> set:
+    """The numbers of the burned discs."""
+    return {int(d) for d in state.get("burned", {})}
+
+
 def pack(books: list, state: dict, room: int) -> "tuple[dict, list]":
     """Returns {book id: disc number} and the books too big for any disc."""
     by_id = {b["id"]: b for b in books}
-    assigned = {i: d for i, d in state.get("assigned", {}).items() if i in by_id}
+    closed = closed_discs(state)
+    before = state.get("assigned", {})
+    # A book on a burned disc is still there after it leaves the library, so its place is remembered.
+    burned = {i: d for i, d in before.items() if d in closed}
+    assigned = {i: d for i, d in before.items() if d not in closed and i in by_id}
     used: dict = {}
     for i, d in assigned.items():
         used[d] = used.get(d, 0) + by_id[i]["size"]
-    too_big = [b for b in books if b["size"] > room]
-    waiting = sorted((b for b in books if b["id"] not in assigned and b["size"] <= room), key=order_key)
+    too_big = [b for b in books if b["size"] > room and b["id"] not in burned]
+    waiting = sorted(
+        (b for b in books if b["id"] not in assigned and b["id"] not in burned and b["size"] <= room),
+        key=order_key,
+    )
 
     # A disc whose files grew past its room gives up its last books, which are placed again.
     for d in sorted(used):
@@ -69,6 +75,7 @@ def pack(books: list, state: dict, room: int) -> "tuple[dict, list]":
         return sorted(discs, key=lambda d: (-discs[d], d))
 
     first_pass = not assigned
+    last_closed = max(closed, default=0)
     for book in waiting:
         target = None
         if not first_pass:
@@ -76,15 +83,15 @@ def pack(books: list, state: dict, room: int) -> "tuple[dict, list]":
                 target = next((d for d in neighbours(book, depth) if used[d] + book["size"] <= room), None)
                 if target:
                     break
-        last = max(used) if used else 0
-        if target is None and last and used[last] + book["size"] <= room:
+        last = max([last_closed, *used])
+        if target is None and last in used and used[last] + book["size"] <= room:
             target = last
         if target is None:
             target = last + 1
             used[target] = 0
         assigned[book["id"]] = target
         used[target] += book["size"]
-    return assigned, too_big
+    return {**burned, **assigned}, too_big
 
 
 def discs(books: list, assigned: dict) -> dict:
@@ -96,11 +103,7 @@ def discs(books: list, assigned: dict) -> dict:
     return dict(sorted(out.items()))
 
 
-def changed(books: list, assigned: dict, state: dict) -> list:
-    """Disc numbers whose contents differ from what was last burned (or were never burned)."""
-    burned = state.get("burned", {})
-    return [
-        d
-        for d, on in discs(books, assigned).items()
-        if burned.get(str(d), {}).get("manifest") != manifest(on)
-    ]
+def to_burn(books: list, assigned: dict, state: dict) -> list:
+    """The numbers of the discs that haven't been burned."""
+    closed = closed_discs(state)
+    return [d for d in discs(books, assigned) if d not in closed]

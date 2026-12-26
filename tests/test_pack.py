@@ -43,17 +43,39 @@ class Pack(unittest.TestCase):
         self.assertEqual(assigned, {})
         self.assertEqual([b["id"] for b in too_big], ["1"])
 
-    def test_changed_discs(self):
-        books = [book(i, "A", ["x"], 60) for i in range(3)]
+    def test_new_books_never_go_on_a_burned_disc(self):
+        books = [book(i, "A", ["x"], 40) for i in range(3)]
         assigned, _ = pack.pack(books, {}, room=100)
-        state = {
-            "burned": {
-                str(d): {"manifest": pack.manifest(on)} for d, on in pack.discs(books, assigned).items()
-            }
-        }
-        self.assertEqual(pack.changed(books, assigned, state), [])
-        books[2]["size"] = 61
-        self.assertEqual(pack.changed(books, assigned, state), [3])
+        state = {"assigned": assigned, "burned": {"1": {}, "2": {}}}
+        books += [book(98, "A", ["x"], 10), book(99, "B", ["y"], 10)]
+        again, _ = pack.pack(books, state, room=100)
+        self.assertEqual({i: again[i] for i in assigned}, assigned)
+        self.assertEqual((again["98"], again["99"]), (3, 3))  # disc 2 has room, but it is closed
+        self.assertEqual(pack.to_burn(books, again, state), [3])
+
+    def test_new_books_fill_the_open_disc_until_it_is_burned(self):
+        books = [book(1, "A", ["x"], 40), book(2, "A", ["x"], 10)]
+        state = {"assigned": {"1": 1, "2": 2}, "burned": {"1": {}}}
+        books.append(book(3, "A", ["x"], 10))
+        state["assigned"], _ = pack.pack(books, state, room=100)
+        self.assertEqual(state["assigned"]["3"], 2)
+        state["burned"]["2"] = {}
+        books.append(book(4, "A", ["x"], 10))
+        again, _ = pack.pack(books, state, room=100)
+        self.assertEqual(again["4"], 3)
+
+    def test_moving_or_removing_a_book_leaves_a_burned_disc_burned(self):
+        books = [book(1, "A", ["x"], 40), book(2, "A", ["x"], 40)]
+        state = {"assigned": {"1": 1, "2": 1}, "burned": {"1": {}}}
+        moved = {**books[0], "category": "B", "path": "B/x/1"}
+        again, _ = pack.pack([moved], state, room=100)
+        self.assertEqual(again, {"1": 1, "2": 1})  # the removed book is still on the disc
+        self.assertEqual(pack.to_burn([moved], again, state), [])
+
+    def test_a_burned_discs_number_is_not_used_again(self):
+        state = {"assigned": {"1": 1}, "burned": {"1": {}}}
+        again, _ = pack.pack([book(2, "A", ["x"], 10)], state, room=100)
+        self.assertEqual(again["2"], 2)
 
 
 class UniqueIds(unittest.TestCase):

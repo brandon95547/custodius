@@ -1,5 +1,7 @@
 # 1. How books are laid out on discs
 
+Partly replaced by [2](0002-burned-discs-are-closed.md): burned discs take no more books, and have no manifest.
+
 ## Context
 
 The library is about 77 GB, so it takes 17 or more DVDs, and it keeps growing.
