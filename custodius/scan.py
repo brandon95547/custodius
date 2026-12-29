@@ -83,7 +83,10 @@ def scan(library: Path, catalog_file: Path) -> dict:
     if catalog_file.exists():
         previous = {b["path"]: b for b in json.loads(catalog_file.read_text())["books"]}
     books = []
+    records = catalog_file.parent  # may sit inside the library, and holds no books
     for path in sorted(library.rglob("*")):
+        if records in path.parents:
+            continue
         if not path.is_file() or path.name in SKIP or path.name.startswith("._"):
             continue
         try:

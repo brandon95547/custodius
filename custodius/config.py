@@ -22,6 +22,7 @@ def _load_env_file(path: Path) -> None:
 class Config:
     library: Path
     data: Path
+    work: Path
     disc_bytes: int
     reserve_bytes: int
     volume_prefix: str
@@ -45,7 +46,11 @@ class Config:
 
     @property
     def discs(self) -> Path:
-        return self.data / "discs"
+        return self.work / "discs"
+
+    @property
+    def images(self) -> Path:
+        return self.work / "images"
 
 
 def load() -> Config:
@@ -53,9 +58,11 @@ def load() -> Config:
     library = os.environ.get("CUSTODIUS_LIBRARY")
     if not library:
         raise SystemExit("Set CUSTODIUS_LIBRARY to your library folder (see .env.example).")
+    data = Path(os.environ.get("CUSTODIUS_DATA", "~/Documents/Custodius")).expanduser()
     return Config(
         library=Path(library).expanduser(),
-        data=Path(os.environ.get("CUSTODIUS_DATA", "~/Documents/Custodius")).expanduser(),
+        data=data,
+        work=Path(os.environ.get("CUSTODIUS_WORK") or data).expanduser(),
         disc_bytes=int(os.environ.get("CUSTODIUS_DISC_BYTES", "4700372992")),
         reserve_bytes=int(os.environ.get("CUSTODIUS_RESERVE_MB", "300")) * 1024 * 1024,
         volume_prefix=os.environ.get("CUSTODIUS_VOLUME_PREFIX", "CUSTODIUS"),

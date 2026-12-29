@@ -42,7 +42,7 @@ def image(config: Config, folder: Path, disc: int) -> Path:
     used = folder_bytes(folder)
     if used > config.disc_bytes:
         raise SystemExit(f"Disc {disc} holds {used:,} bytes, more than a disc's {config.disc_bytes:,}.")
-    iso = config.data / "images" / f"{volume_name(config, disc)}.iso"
+    iso = config.images / f"{volume_name(config, disc)}.iso"
     iso.parent.mkdir(parents=True, exist_ok=True)
     iso.unlink(missing_ok=True)
     subprocess.run(

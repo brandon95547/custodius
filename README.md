@@ -73,7 +73,10 @@ The state is kept in `CUSTODIUS_DATA` (default `~/Documents/Custodius`), outside
 - `catalog.json`: every file, with its permanent id;
 - `state.json`: which disc each id is on, and when each disc was burned;
 - `covers/`: the cover pictures;
-- `discs/` and `images/`: work folders, safe to delete.
+- `discs/` and `images/`: work folders, safe to delete. `CUSTODIUS_WORK` puts them somewhere else, which
+  keeps them out of Google Drive when the state is kept there.
+
+The state folder can sit inside the library folder. `scan` skips it.
 
 A book's id comes from its size and its first and last megabyte. So it survives being renamed or moved.
 Two byte-identical files get the same id, and `scan` lists them.
